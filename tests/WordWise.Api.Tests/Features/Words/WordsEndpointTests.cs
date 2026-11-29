@@ -81,6 +81,33 @@ public sealed class WordsEndpointTests(PostgresApiFactory factory)
         responseContent.Select(c => c.Text).ShouldBe(["do", "see", "be"]);
     }
 
+    [Fact]
+    public async Task GetCards_TargetWordWithoutRank_IsLeftOut()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = await GetEmptyCatalogAsync(scope, ct);
+
+        db.Concepts.AddRange(
+            CreateConcept("be", "verb", (LanguageCodes.Polish, ["być"], 8), (LanguageCodes.English, ["be"], null)),
+            CreateConcept("do", "verb", (LanguageCodes.Polish, ["robić"], 2), (LanguageCodes.English, ["do"], 2)),
+            CreateConcept("see", "verb", (LanguageCodes.Polish, ["widzieć"], null), (LanguageCodes.English, ["see"], 5))
+        );
+
+        await db.SaveChangesAsync(ct);
+
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(new Uri("api/words/cards?base=pl&target=en", UriKind.Relative), ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var responseContent = await response.Content.ReadFromJsonAsync<IReadOnlyList<WordCardResponse>>(ct);
+
+        responseContent.ShouldNotBeNull();
+        responseContent.Select(c => c.Rank).ShouldBe([2, 5]);
+        responseContent.Select(c => c.Text).ShouldBe(["do", "see"]);
+    }
+
     private static async Task<WordWiseDbContext> GetEmptyCatalogAsync(
     AsyncServiceScope scope, CancellationToken cancellationToken)
     {
