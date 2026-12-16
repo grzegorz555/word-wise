@@ -19,8 +19,14 @@ Option 1: **spartan/ui**. Setup with the Angular CLI generators (`ng g @spartan-
 - `styles.css` switches to the layered Tailwind imports + `@spartan-ng/brain/hlm-tailwind-preset.css`, as in the spartan installation guide. The brand lives in the theme variables (`:root`, `:root.dark`) in a separate file, `src/styles/tokens.css`.
 - Figma variables use the same names as the CSS variables, so tokens move 1:1 (Figma MCP `get_variable_defs` → `src/styles/tokens.css`).
 - New dependencies: `@angular/cdk` (overlays, a11y, required by brain), `class-variance-authority`, `clsx`, `tailwind-merge` (class variants in helm), `tw-animate-css`, `@ng-icons/core` + `@ng-icons/lucide` (icons). All versions are pinned exactly.
-- `@spartan-ng/cli` (dev only) pulls in `nx`, whose own dependencies had known vulnerabilities at setup (axios, brace-expansion, smol-toml). `package.json` → `overrides.nx` raises them to fixed versions; remove the overrides once a newer CLI ships a fixed `nx` (`npm audit` must stay at 0).
+- ~~`@spartan-ng/cli` (dev only) pulls in `nx`, whose own dependencies had known vulnerabilities at setup (axios, brace-expansion, smol-toml). `package.json` → `overrides.nx` raises them to fixed versions; remove the overrides once a newer CLI ships a fixed `nx` (`npm audit` must stay at 0).~~ Superseded by the 2026-12-16 update below.
 - Mobile first is a convention, not a library feature: rules go into `docs/conventions/frontend.md`.
+
+## Update (2026-12-16): the CLI is not a project dependency
+The choice of spartan/ui stays. Only how the generator is used changes.
+- **Problem:** `@spartan-ng/cli` 1.5.0 (and the latest 1.11.3) brings in `nx` with `zod` 3, `semver` 7.5.4, `minimatch` and `css-what` versions that have advisories without an upstream fix: 15 `npm audit` findings (2 high), so the "`npm audit` must stay at 0" rule could not hold. The CLI also added about 410 packages and `nx` install scripts to every `npm ci`, including CI.
+- **Decision:** `@spartan-ng/cli` and `overrides.nx` are removed from `package.json`. To add a helm component, install the CLI temporarily with `npm install --no-save` (same version as `@spartan-ng/brain`) and run the generator. The next `npm install` / `npm ci` removes it again. Steps: `docs/conventions/frontend.md`.
+- **Consequences:** `npm audit` is 0 again (including dev dependencies), so a new finding stands out. Adding a component takes one extra command; while the CLI is installed, `npm audit` shows its findings, which is expected.
 
 ## Learning resources
 - spartan/ui introduction (brain vs helm): https://www.spartan.ng/documentation/introduction

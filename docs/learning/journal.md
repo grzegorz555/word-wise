@@ -13,6 +13,13 @@ After each task Claude adds an entry in this format (newest on top). Fill in "In
 
 ---
 
+## 2026-12-16: Dependency updates + spartan CLI out of package.json (ADR-0011 update), mode [gen]
+- Concepts: `ng update` vs `npm install` for Angular packages, ERESOLVE (peer dependency conflict; no `--force`/`--legacy-peer-deps`), dev-only vs production findings (`npm audit --omit=dev`), install scripts as supply-chain surface, alert fatigue, `npm install --no-save` for a one-off tool, `npm install` prunes extraneous packages.
+- Docs: https://angular.dev/cli/update · https://docs.npmjs.com/cli/v11/commands/npm-audit · https://docs.npmjs.com/cli/v11/commands/npm-install
+- In my own words:
+- Check question: Why is `npm audit` = 0 worth more than "15 findings, all dev-only and accepted"? And why does `ng update` succeed where `npm install @angular/core@22.3.3 …` hits ERESOLVE?
+- fCC course: beyond the course (npm / Angular tooling, supply chain)
+
 ## 2026-11-17 — Quiz
 
 - Topics: spec 001 T1–T6 + roadmap §0. Score: **2.5 / 5**.
