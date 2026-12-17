@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# nx cache created by the temporary spartan CLI (ADR-0011 update)
+/.nx/
