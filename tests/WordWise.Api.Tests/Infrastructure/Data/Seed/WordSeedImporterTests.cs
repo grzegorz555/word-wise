@@ -78,9 +78,12 @@ public sealed class WordSeedImporterTests(PostgresApiFactory factory)
         await using var secondScope = factory.Services.CreateAsyncScope();
         var addedSecondTime = await CreateImporter(secondScope).ImportAsync([Be, Say], cancellationToken);
 
+        // Read the result through the second scope too, so the assertions see what that "next start" saved,
+        // not a context that took part in the first import.
+        var dbAfterSecondImport = secondScope.ServiceProvider.GetRequiredService<WordWiseDbContext>();
         addedSecondTime.ShouldBe(0);
-        (await db.Concepts.CountAsync(cancellationToken)).ShouldBe(2);
-        (await db.Words.CountAsync(cancellationToken)).ShouldBe(wordsAfterFirstImport);
+        (await dbAfterSecondImport.Concepts.CountAsync(cancellationToken)).ShouldBe(2);
+        (await dbAfterSecondImport.Words.CountAsync(cancellationToken)).ShouldBe(wordsAfterFirstImport);
     }
 
     [Fact]
