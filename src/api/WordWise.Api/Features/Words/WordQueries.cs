@@ -36,7 +36,7 @@ public sealed class WordQueries(WordWiseDbContext dbContext)
                                              word.FrequencyRank != null
                                              orderby word.FrequencyRank, word.Id
                                              select new WordCardResponse(word.Id, word.Text,
-                                             (int)word.FrequencyRank!,
+                                             word.FrequencyRank!.Value,
                                              word.Concept.PartOfSpeech,
                                              (from translation in word.Concept.Words where translation.Language == baseLanguage select translation.Text).ToList());
 

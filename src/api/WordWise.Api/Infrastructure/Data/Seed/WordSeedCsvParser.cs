@@ -8,6 +8,11 @@ public static class WordSeedCsvParser
     private const string ConceptKeyColumnName = "concept_key";
     private const string PartOfSpeechColumnName = "part_of_speech";
     private const string RankSuffix = "_rank";
+
+    // Format of data/seed/words.seed.csv (T4 decisions in docs/specs/001-word-catalog/tasks.md):
+    // columns split by ';', synonyms by '|', a header row with `xx` + `xx_rank` pairs per language.
+    // A simple split, not full CSV (RFC 4180): quoted fields are NOT supported, so a value cannot contain
+    // ';', '|' or a line break, and quotes are kept as ordinary characters. Words need none of these.
     public static IReadOnlyList<WordSeed> Parse(
         IEnumerable<string> lines)
     {

@@ -13,6 +13,17 @@ After each task Claude adds an entry in this format (newest on top). Fill in "In
 
 ---
 
+## 2026-12-20: Spec 001 / T10, small fixes from the T8 review, mode [gen]
+- Concepts: `EnumTypeModelBinder` rejects undefined enum values (model state error → automatic 400); checking a review finding with a test that should fail first (it passed without the fix, so the finding was wrong); culture-aware sorting for Turkish (`ı` before `i`, capitals `I`/`İ`; the invariant culture and ordinal comparison get it wrong); fail fast in the parser instead of a database error; one source for column limits (`const` on the entity, used by `HasMaxLength` and the parser); duplicate detection with `Dictionary.TryAdd` + `StringComparer.Ordinal` (the same rule as the unique index); `Nullable<T>.Value` vs a cast; one `DbContext` per scope.
+- Docs:
+  - https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.mvc.modelbinding.binders.enumtypemodelbinder.-ctor
+  - https://learn.microsoft.com/aspnet/core/mvc/models/model-binding#type-conversion-errors
+  - https://learn.microsoft.com/dotnet/standard/base-types/best-practices-strings#string-comparisons-that-use-the-current-culture
+  - https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2.tryadd
+- In my own words:
+- Check question: Why did `?order=5` already return 400, and how did we find out before adding `[EnumDataType]`? Why does the Turkish test pass with `tr` but fail with `CultureInfo.InvariantCulture`?
+- fCC course: partly in the course (strings, `if`, methods); model binding and cultures are beyond the course
+
 ## 2026-12-16: Dependency updates + spartan CLI out of package.json (ADR-0011 update), mode [gen]
 - Concepts: `ng update` vs `npm install` for Angular packages, ERESOLVE (peer dependency conflict; no `--force`/`--legacy-peer-deps`), dev-only vs production findings (`npm audit --omit=dev`), install scripts as supply-chain surface, alert fatigue, `npm install --no-save` for a one-off tool, `npm install` prunes extraneous packages.
 - Docs: https://angular.dev/cli/update · https://docs.npmjs.com/cli/v11/commands/npm-audit · https://docs.npmjs.com/cli/v11/commands/npm-install
@@ -33,7 +44,7 @@ After each task Claude adds an entry in this format (newest on top). Fill in "In
 ## 2026-11-17: Spec 001 / T8, review of the whole word catalog, mode [gen]
 
 - Done: the `code-reviewer` agent reviewed spec 001 (T1–T7). Findings became T9 `[solo]` (tests for R2–R4 on the Postgres fixture) and T10 `[gen]` (small fixes); the auth impact is noted in spec 002 T6.
-- Concepts: requirement traceability (every spec requirement has a test; R2–R4 had none), test fixture choice and test isolation (`WebApplicationFactory<Program>` reads the developer connection string, `PostgresApiFactory` uses a separate database, ADR-0013), enum model binding accepts numeric strings (`?order=5`), so validate with `[EnumDataType]`, one `SaveChangesAsync` = one transaction (no partial import), culture-aware sorting (`StringComparer.Create`) vs ordinal comparison, fallback authorization policy and the middleware order `UseAuthentication()` → `UseAuthorization()`.
+- Concepts: requirement traceability (every spec requirement has a test; R2–R4 had none), test fixture choice and test isolation (`WebApplicationFactory<Program>` reads the developer connection string, `PostgresApiFactory` uses a separate database, ADR-0013), enum model binding accepts numeric strings (`?order=5`), so validate with `[EnumDataType]` (corrected 2026-12-20: wrong, see the T10 entry), one `SaveChangesAsync` = one transaction (no partial import), culture-aware sorting (`StringComparer.Create`) vs ordinal comparison, fallback authorization policy and the middleware order `UseAuthentication()` → `UseAuthorization()`.
 - Docs:
   - https://learn.microsoft.com/aspnet/core/test/integration-tests
   - https://learn.microsoft.com/aspnet/core/mvc/models/validation
