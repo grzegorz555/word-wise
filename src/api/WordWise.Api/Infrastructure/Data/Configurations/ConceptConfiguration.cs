@@ -13,8 +13,8 @@ internal sealed class ConceptConfiguration : IEntityTypeConfiguration<Concept>
     {
         builder.ToTable("Concepts");
 
-        builder.Property(c => c.Key).IsRequired().HasMaxLength(255);
+        builder.Property(c => c.Key).IsRequired().HasMaxLength(Concept.KeyMaxLength);
         builder.HasIndex(c => c.Key).IsUnique();
-        builder.Property(c => c.PartOfSpeech).IsRequired().HasMaxLength(30);
+        builder.Property(c => c.PartOfSpeech).IsRequired().HasMaxLength(Concept.PartOfSpeechMaxLength);
     }
 }
