@@ -20,6 +20,26 @@ public sealed class WordQueriesTests
         sortedCards[1].Translations.ShouldBe(new List<string> { "dom", "kot", "łoś", "mydło" });
     }
 
+    // Turkish alphabet: c ç d … g ğ h ı i … o ö … s ş … u ü. Dotless ı comes before dotted i, and their
+    // capitals are I (dotless) and İ (dotted), so "Işık" sorts before "İnci" (repo rule 6, ADR-0006).
+    // Other comparers get these wrong: ordinal puts "çay" after "uçak" (ç is U+00E7), and the invariant
+    // culture treats I and İ as the same letter, so it puts "İnci" before "Işık".
+    // Docs: https://learn.microsoft.com/dotnet/standard/base-types/best-practices-strings#string-comparisons-that-use-the-current-culture
+    [Fact]
+    public void SortTranslationsAndApplyOrder_TurkishCulture_SortsTranslationsWithTurkishLetters()
+    {
+        var cards = new List<WordCardResponse>
+        {
+            new WordCardResponse(1, "word", 1, "noun", new List<string> { "üzüm", "inek", "ılık", "şeker", "çay", "ördek", "ses", "cam", "dağ", "uçak", "oda" }),
+            new WordCardResponse(2, "name", 2, "noun", new List<string> { "İnci", "Işık" }),
+        };
+
+        var sortedCards = WordQueries.SortTranslationsAndApplyOrder(cards, LanguageCodes.GetCulture(LanguageCodes.Turkish), CardOrder.Sequential);
+
+        sortedCards[0].Translations.ShouldBe(new List<string> { "cam", "çay", "dağ", "ılık", "inek", "oda", "ördek", "ses", "şeker", "uçak", "üzüm" });
+        sortedCards[1].Translations.ShouldBe(new List<string> { "Işık", "İnci" });
+    }
+
     [Fact]
     public void SortTranslationsAndApplyOrder_Random_ReturnsSameCardsWithSortedTranslations()
     {
