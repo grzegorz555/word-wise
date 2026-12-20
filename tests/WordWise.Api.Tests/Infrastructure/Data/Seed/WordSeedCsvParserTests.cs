@@ -1,3 +1,4 @@
+using WordWise.Api.Domain;
 using WordWise.Api.Infrastructure.Data.Seed;
 
 namespace WordWise.Api.Tests.Infrastructure.Data.Seed;
@@ -389,5 +390,85 @@ public sealed class WordSeedCsvParserTests
         ex.Message.ShouldContain("Line 2");
         ex.Message.ShouldContain("rank must be positive");
         ex.Message.ShouldContain(rank);
+    }
+
+    // ---------- Column limits and duplicates (T10, from the T8 review) ----------
+    // The limits match the database columns (Concept.KeyMaxLength, Concept.PartOfSpeechMaxLength).
+    [Fact]
+    public void Parse_ConceptKeyAndPartOfSpeechAtMaxLength_ReturnsRecord()
+    {
+        string key = new('k', Concept.KeyMaxLength);
+        string partOfSpeech = new('p', Concept.PartOfSpeechMaxLength);
+        string[] lines = [
+            "concept_key;part_of_speech;en;en_rank;pl;pl_rank;tr;tr_rank",
+            $"{key};{partOfSpeech};say;3;mówić;10;demek;4"
+        ];
+
+        var result = WordSeedCsvParser.Parse(lines);
+
+        result[0].ConceptKey.ShouldBe(key);
+        result[0].PartOfSpeech.ShouldBe(partOfSpeech);
+    }
+
+    [Fact]
+    public void Parse_ConceptKeyTooLong_ThrowsWithLineNumber()
+    {
+        string key = new('k', Concept.KeyMaxLength + 1);
+        string[] lines = [
+            "concept_key;part_of_speech;en;en_rank;pl;pl_rank;tr;tr_rank",
+            "house;noun;house;45;dom;20;ev;15",
+            $"{key};verb;say;3;mówić;10;demek;4"
+        ];
+
+        var ex = Should.Throw<InvalidDataException>(() => WordSeedCsvParser.Parse(lines));
+        ex.Message.ShouldContain("Line 3");
+        ex.Message.ShouldContain("concept key longer than 255");
+    }
+
+    [Fact]
+    public void Parse_PartOfSpeechTooLong_ThrowsWithLineNumber()
+    {
+        string partOfSpeech = new('p', Concept.PartOfSpeechMaxLength + 1);
+        string[] lines = [
+            "concept_key;part_of_speech;en;en_rank;pl;pl_rank;tr;tr_rank",
+            "house;noun;house;45;dom;20;ev;15",
+            $"say;{partOfSpeech};say;3;mówić;10;demek;4"
+        ];
+
+        var ex = Should.Throw<InvalidDataException>(() => WordSeedCsvParser.Parse(lines));
+        ex.Message.ShouldContain("Line 3");
+        ex.Message.ShouldContain("part of speech longer than 30");
+    }
+
+    // A duplicate key would break the unique index on Concepts.Key during the import (ADR-0005).
+    [Fact]
+    public void Parse_DuplicateConceptKey_ThrowsWithBothLineNumbers()
+    {
+        string[] lines = [
+            "concept_key;part_of_speech;en;en_rank;pl;pl_rank;tr;tr_rank",
+            "say;verb;say;3;mówić;10;demek;4",
+            "house;noun;house;45;dom;20;ev;15",
+            "say;verb;tell;7;powiedzieć;12;söylemek;9"
+        ];
+
+        var ex = Should.Throw<InvalidDataException>(() => WordSeedCsvParser.Parse(lines));
+        ex.Message.ShouldContain("Line 4");
+        ex.Message.ShouldContain("duplicate concept key 'say'");
+        ex.Message.ShouldContain("line 2");
+    }
+
+    // Keys are compared like the unique index (case-sensitive), so "Say" and "say" are two concepts.
+    [Fact]
+    public void Parse_ConceptKeysDifferingOnlyInCase_ReturnsBothRecords()
+    {
+        string[] lines = [
+            "concept_key;part_of_speech;en;en_rank;pl;pl_rank;tr;tr_rank",
+            "say;verb;say;3;mówić;10;demek;4",
+            "Say;verb;tell;7;powiedzieć;12;söylemek;9"
+        ];
+
+        var result = WordSeedCsvParser.Parse(lines);
+
+        result.Select(seed => seed.ConceptKey).ShouldBe(["say", "Say"]);
     }
 }

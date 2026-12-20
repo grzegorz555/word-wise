@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using WordWise.Api.Domain;
+
 namespace WordWise.Api.Infrastructure.Data.Seed;
 
 public static class WordSeedCsvParser
@@ -47,6 +49,11 @@ public static class WordSeedCsvParser
         var linesWithoutHeader = linesList.Skip(1);
         List<WordSeed> wordSeeds = [];
 
+        // concept_key → file line where it first appeared. Ordinal, like the unique index on Concepts.Key
+        // (a Postgres text comparison with the default deterministic collation is case-sensitive).
+        // Docs: https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2.tryadd
+        Dictionary<string, int> conceptKeyLines = new(StringComparer.Ordinal);
+
         foreach ((int index, string line) in linesWithoutHeader.Index())
         {
             if (string.IsNullOrWhiteSpace(line))
@@ -62,9 +69,30 @@ public static class WordSeedCsvParser
                 throw new InvalidDataException($"Line {index + 2}: expected {headerNames.Length} columns, found {lineParts.Length}");
             }
 
-            if (lineParts[headerIndexes[ConceptKeyColumnName]] == "")
+            string conceptKey = lineParts[headerIndexes[ConceptKeyColumnName]];
+            string partOfSpeech = lineParts[headerIndexes[PartOfSpeechColumnName]];
+
+            if (conceptKey == "")
             {
                 throw new InvalidDataException($"Line {index + 2}: empty concept key found");
+            }
+
+            // The same limits as the database columns (ConceptConfiguration), so a bad row fails here with
+            // its line number, not later in SaveChangesAsync with a Postgres error.
+            if (conceptKey.Length > Concept.KeyMaxLength)
+            {
+                throw new InvalidDataException($"Line {index + 2}: concept key longer than {Concept.KeyMaxLength} characters");
+            }
+
+            if (partOfSpeech.Length > Concept.PartOfSpeechMaxLength)
+            {
+                throw new InvalidDataException($"Line {index + 2}: part of speech longer than {Concept.PartOfSpeechMaxLength} characters");
+            }
+
+            if (!conceptKeyLines.TryAdd(conceptKey, index + 2))
+            {
+                throw new InvalidDataException(
+                    $"Line {index + 2}: duplicate concept key '{conceptKey}', first used on line {conceptKeyLines[conceptKey]}");
             }
 
             foreach ((string Code, int FormsIndex, int RankIndex) language in languagesPositions)
@@ -104,7 +132,7 @@ public static class WordSeedCsvParser
                 wordSeedsLanguages.Add(new WordSeedLanguage(language.Code, forms, rank));
             }
 
-            wordSeeds.Add(new WordSeed(lineParts[headerIndexes[ConceptKeyColumnName]], lineParts[headerIndexes[PartOfSpeechColumnName]], wordSeedsLanguages));
+            wordSeeds.Add(new WordSeed(conceptKey, partOfSpeech, wordSeedsLanguages));
         }
 
         return wordSeeds;
