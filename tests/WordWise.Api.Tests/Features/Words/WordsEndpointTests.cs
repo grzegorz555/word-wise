@@ -54,6 +54,21 @@ public sealed class WordsEndpointTests(PostgresApiFactory factory)
         responseContent.Errors.ShouldContainKey("base");
     }
 
+    [Theory]
+    [InlineData("5")]
+    [InlineData("alphabetical")]
+    public async Task GetCards_UndefinedOrder_Returns400(string order)
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(new Uri($"api/words/cards?base=pl&target=en&order={order}", UriKind.Relative), TestContext.Current.CancellationToken);
+        var responseContent = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        responseContent.ShouldNotBeNull();
+        responseContent.Errors.ShouldContainKey("order");
+    }
+
     [Fact]
     public async Task GetCards_ThreeRankedWords_ReturnsCardsSortedByRank()
     {
